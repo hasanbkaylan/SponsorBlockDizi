@@ -1,0 +1,1443 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SponsorBlock Dizi İnceleme & Gönderim Aracı</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            surface: {
+              950: '#09090b',
+              900: '#111116',
+              850: '#18181f',
+              800: '#22222c',
+              700: '#2f2f3d'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: #111116; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #2f2f3d; border-radius: 9999px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb:hover { background: #43435a; }
+    input[type="text"], input[type="password"], input[type="number"], textarea, select {
+      color-scheme: dark;
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-enter { animation: fadeSlide 0.2s ease-out; }
+  </style>
+</head>
+<body class="bg-surface-950 text-zinc-100 min-h-screen antialiased">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 border-b border-zinc-800/80 bg-surface-950/90 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-semibold tracking-tight truncate">SponsorBlock İnceleme &amp; Gönderim</h1>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnToggleSetup" type="button" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-surface-800 hover:bg-surface-700 border border-zinc-700/70 transition whitespace-nowrap">
+          Liste &amp; Ayarlar
+        </button>
+        <button id="btnOpenGuide" type="button" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-emerald-600/15 hover:bg-emerald-600/25 text-emerald-300 border border-emerald-500/30 transition whitespace-nowrap">
+          GitHub Pages
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-5 space-y-5">
+
+    <!-- Collapsible Setup & Template Panel -->
+    <section id="setupPanel" class="bg-surface-900 border border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Column 1: User ID & Default Template -->
+        <div class="lg:col-span-5 space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="userIdInput" class="text-xs font-semibold text-zinc-300 uppercase tracking-wider">Özel User ID (Gizli)</label>
+              <button id="btnGenUserId" type="button" class="text-[11px] font-medium text-emerald-400 hover:text-emerald-300 transition">Rastgele Oluştur</button>
+            </div>
+            <div class="flex gap-2">
+              <input id="userIdInput" type="password" placeholder="En az 30 karakterlik SponsorBlock User ID" class="w-full px-3 py-2 text-sm rounded-lg bg-surface-850 border border-zinc-700 focus:outline-none focus:border-emerald-500" />
+              <button id="btnToggleUserIdVis" type="button" title="Göster / Gizle" class="px-3 rounded-lg bg-surface-800 hover:bg-surface-700 border border-zinc-700 text-xs text-zinc-300 shrink-0">Göster</button>
+            </div>
+            <p class="mt-1.5 text-[11px] text-zinc-400 leading-relaxed">
+              Bu değer koda gömülmez; yalnızca bu tarayıcının yerel hafızasında (<code class="text-zinc-300">localStorage</code>) saklanır. Tarayıcı eklentisindeki mevcut ID’ni yapıştırabilir veya yeni bir ID oluşturabilirsin.
+            </p>
+          </div>
+
+          <div class="pt-3 border-t border-zinc-800/80 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-xs font-semibold text-zinc-300 uppercase tracking-wider">Kayıtlı Dizi Şablonları</h2>
+              <span id="presetCountBadge" class="text-[11px] text-zinc-500 font-mono">1 şablon</span>
+            </div>
+            <div id="presetChips" class="flex flex-wrap gap-1.5"></div>
+            <div class="flex gap-2">
+              <input id="presetNameInput" type="text" placeholder="Dizi adı (ör. Gönül Dağı)" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-surface-850 border border-zinc-700 focus:outline-none focus:border-emerald-500" />
+              <button id="btnSavePreset" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-emerald-600/15 hover:bg-emerald-600/25 border border-emerald-500/30 text-emerald-300 whitespace-nowrap transition">
+                + Kaydet
+              </button>
+            </div>
+            <h2 class="text-xs font-semibold text-zinc-300 uppercase tracking-wider pt-1">Varsayılan Şablon</h2>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="tplCategory" class="block text-[11px] text-zinc-400 mb-1">Kategori</label>
+                <select id="tplCategory" class="w-full px-2.5 py-2 text-sm rounded-lg bg-surface-850 border border-zinc-700 focus:outline-none focus:border-emerald-500">
+                  <option value="intro">Giriş / İntro</option>
+                  <option value="outro">Çıkış / Bitiş</option>
+                  <option value="sponsor">Sponsor</option>
+                  <option value="interaction">Etkileşim (Beğen/Abone)</option>
+                  <option value="selfpromo">Kendi Tanıtımı</option>
+                  <option value="preview">Önizleme / Özet</option>
+                  <option value="music_offtopic">Müzik Dışı Bölüm</option>
+                  <option value="filler">Dolgu / Konu Dışı</option>
+                </select>
+              </div>
+              <div>
+                <label for="tplAction" class="block text-[11px] text-zinc-400 mb-1">İşlem Tipi</label>
+                <select id="tplAction" class="w-full px-2.5 py-2 text-sm rounded-lg bg-surface-850 border border-zinc-700 focus:outline-none focus:border-emerald-500">
+                  <option value="skip">Atla (skip)</option>
+                  <option value="mute">Sessize Al (mute)</option>
+                  <option value="poi">Önemli Nokta (poi)</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="tplStart" class="block text-[11px] text-zinc-400 mb-1">Varsayılan Başlangıç</label>
+                <input id="tplStart" type="text" value="00:00.00" placeholder="00:00.00" class="w-full px-2.5 py-2 text-sm font-mono rounded-lg bg-surface-850 border border-zinc-700 focus:outline-none focus:border-emerald-500" />
+              </div>
+              <div>
+                <label for="tplEnd" class="block text-[11px] text-zinc-400 mb-1">Varsayılan Bitiş</label>
+                <input id="tplEnd" type="text" value="01:44.00" placeholder="01:44.00" class="w-full px-2.5 py-2 text-sm font-mono rounded-lg bg-surface-850 border border-zinc-700 focus:outline-none focus:border-emerald-500" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Column 2: Video List Input -->
+        <div class="lg:col-span-7 flex flex-col justify-between space-y-3">
+          <div class="flex flex-col flex-1">
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="urlListInput" class="text-xs font-semibold text-zinc-300 uppercase tracking-wider">Dizi Bölümleri (Her Satıra Bir YouTube Linki veya ID)</label>
+              <button id="btnLoadDemo" type="button" class="text-[11px] font-medium text-sky-400 hover:text-sky-300 transition">Örnek Liste Ekle</button>
+            </div>
+            <textarea id="urlListInput" rows="7" placeholder="https://www.youtube.com/watch?v=xxxxxxxxxxx&#10;https://youtu.be/yyyyyyyyyyy&#10;zzzzzzzzzzz" class="w-full flex-1 px-3 py-2.5 text-sm font-mono rounded-xl bg-surface-850 border border-zinc-700 focus:outline-none focus:border-emerald-500 scrollbar-thin resize-y"></textarea>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <p class="text-[11px] text-zinc-400">
+              Otomatik gönderim yapılmaz: şablon taslak olarak doldurulur, her bölümü gözünle kontrol edip onayladıktan sonra gönderilir.
+            </p>
+            <div class="flex items-center gap-2">
+              <button id="btnApplyTemplateAll" type="button" class="px-3 py-2 text-xs font-medium rounded-lg bg-surface-800 hover:bg-surface-700 border border-zinc-700 text-zinc-200 transition">
+                Şablonu Bekleyenlere Uygula
+              </button>
+              <button id="btnLoadQueue" type="button" class="px-4 py-2 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white transition">
+                Listeyi Kuyruğa Yükle
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Workspace: Player + Review Controls + Queue -->
+    <div id="workspaceGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- Left: Player & Segment Editor -->
+      <div class="lg:col-span-8 space-y-4">
+        <!-- Empty State -->
+        <div id="emptyState" class="bg-surface-900 border border-zinc-800 rounded-2xl p-8 text-center space-y-3">
+          <div class="w-12 h-12 rounded-2xl bg-surface-800 border border-zinc-700 flex items-center justify-center mx-auto">
+            <svg class="w-6 h-6 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="5 3 19 12 5 21 5 3"/>
+            </svg>
+          </div>
+          <h2 class="text-base font-semibold text-zinc-200">Başlamak için bölüm listesi yükle</h2>
+          <p class="text-sm text-zinc-400 max-w-md mx-auto">
+            Yukarıdaki alana YouTube video linklerini veya 11 karakterlik video ID’lerini yapıştırıp <span class="text-emerald-400 font-medium">Listeyi Kuyruğa Yükle</span> butonuna bas.
+          </p>
+        </div>
+
+        <!-- Active Editor -->
+        <div id="activeEditor" class="hidden space-y-4">
+          <!-- Video Header & Player Card -->
+          <div class="bg-surface-900 border border-zinc-800 rounded-2xl overflow-hidden">
+            <div class="px-4 py-3 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span id="epIndexBadge" class="px-2 py-0.5 text-xs font-semibold rounded-md bg-surface-800 text-zinc-300 border border-zinc-700 shrink-0">#1</span>
+                <span id="epVideoIdText" class="text-sm font-mono font-medium text-zinc-100 truncate">---</span>
+                <span id="epStatusBadge" class="px-2 py-0.5 text-[11px] font-medium rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 shrink-0">Bekliyor</span>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <a id="epOpenYtLink" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-surface-800 hover:bg-surface-700 border border-zinc-700 text-zinc-300 transition">
+                  YouTube’da Aç ↗
+                </a>
+                <button id="btnCheckExisting" type="button" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 transition">
+                  Mevcut Etiketleri Kontrol Et
+                </button>
+              </div>
+            </div>
+
+            <!-- 16:9 YouTube IFrame Container -->
+            <div class="relative w-full bg-black aspect-video">
+              <div id="ytPlayerMount" class="w-full h-full"></div>
+              <div id="ytFallbackOverlay" class="hidden absolute inset-0 bg-surface-900/95 flex flex-col items-center justify-center p-4 sm:p-6 text-center space-y-2.5 overflow-y-auto">
+                <p id="ytFallbackTitle" class="text-sm font-semibold text-zinc-100">Oynatıcı bu görünümde yüklenemedi.</p>
+                <p id="ytFallbackReason" class="text-xs text-zinc-300 max-w-md leading-relaxed">Videoyu YouTube’da açıp tam süreleri kontrol edebilir, ardından aşağıdaki alanlara girip gönderebilirsin.</p>
+                <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+                  <a id="ytFallbackLink" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-red-600 hover:bg-red-500 text-white transition">Videoyu YouTube’da Aç</a>
+                  <button id="btnTryNocookie" type="button" class="px-3.5 py-2 text-xs font-medium rounded-lg bg-surface-800 hover:bg-surface-700 border border-zinc-600 text-zinc-200 transition">Alternatif Oynatıcıyı Dene</button>
+                  <button id="btnDismissFallback" type="button" class="px-3 py-2 text-xs font-medium rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 transition">Kapat</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Playback Utility Bar -->
+            <div class="px-4 py-2.5 bg-surface-850 border-t border-zinc-800 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <button id="btnPlayPause" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-surface-800 hover:bg-surface-700 border border-zinc-700 transition">Oynat / Duraklat</button>
+                <button id="btnSeekBack1" type="button" class="px-2 py-1.5 text-xs font-mono rounded-lg bg-surface-800 hover:bg-surface-700 border border-zinc-700 transition">-1s</button>
+                <button id="btnSeekFwd1" type="button" class="px-2 py-1.5 text-xs font-mono rounded-lg bg-surface-800 hover:bg-surface-700 border border-zinc-700 transition">+1s</button>
+                <button id="btnSeekFwd5" type="button" class="px-2 py-1.5 text-xs font-mono rounded-lg bg-surface-800 hover:bg-surface-700 border border-zinc-700 transition">+5s</button>
+              </div>
+              <div class="text-xs font-mono text-zinc-300">
+                Konum: <span id="currentTimeDisplay" class="text-emerald-400 font-semibold">00:00.00</span>
+                <span class="text-zinc-500"> / </span>
+                <span id="durationDisplay" class="text-zinc-400">00:00.00</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Existing SponsorBlock Segments Box -->
+          <div id="existingSegmentsBox" class="bg-surface-900 border border-zinc-800 rounded-xl px-4 py-3 text-xs space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-semibold text-zinc-300">Bu Videodaki Mevcut SponsorBlock Segmentleri</span>
+              <span id="existingStatusText" class="text-zinc-500">Henüz kontrol edilmedi</span>
+            </div>
+            <div id="existingSegmentsList" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <!-- Segment Editing & Human Verification Card -->
+          <div class="bg-surface-900 border border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="edCategory" class="block text-[11px] font-medium text-zinc-400 mb-1">Kategori</label>
+                <select id="edCategory" class="w-full px-3 py-2 text-sm rounded-lg bg-surface-850 border border-zinc-700 focus:outline-none focus:border-emerald-500">
+                  <option value="intro">Giriş / İntro (intro)</option>
+                  <option value="outro">Çıkış / Bitiş (outro)</option>
+                  <option value="sponsor">Sponsor (sponsor)</option>
+                  <option value="interaction">Etkileşim Hatırlatması (interaction)</option>
+                  <option value="selfpromo">Kendi Tanıtımı (selfpromo)</option>
+                  <option value="preview">Önizleme / Özet (preview)</option>
+                  <option value="music_offtopic">Müzik Dışı Bölüm (music_offtopic)</option>
+                  <option value="filler">Dolgu / Konu Dışı (filler)</option>
+                </select>
+              </div>
+              <div>
+                <label for="edAction" class="block text-[11px] font-medium text-zinc-400 mb-1">İşlem Tipi</label>
+                <select id="edAction" class="w-full px-3 py-2 text-sm rounded-lg bg-surface-850 border border-zinc-700 focus:outline-none focus:border-emerald-500">
+                  <option value="skip">Atla (skip)</option>
+                  <option value="mute">Sessize Al (mute)</option>
+                  <option value="poi">Önemli Nokta (poi)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <!-- Start Time -->
+              <div class="bg-surface-850 border border-zinc-800 rounded-xl p-3 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <label for="edStart" class="text-xs font-semibold text-zinc-200">Başlangıç Zamanı</label>
+                  <button id="btnSetStartNow" type="button" class="text-[11px] font-medium text-emerald-400 hover:text-emerald-300">Şu Anı Al</button>
+                </div>
+                <input id="edStart" type="text" value="00:00.00" class="w-full px-3 py-2 text-base font-mono font-semibold text-center rounded-lg bg-surface-950 border border-zinc-700 focus:outline-none focus:border-emerald-500" />
+                <div class="grid grid-cols-4 gap-1.5">
+                  <button type="button" data-nudge="start" data-delta="-1" class="py-1.5 text-xs font-mono rounded-md bg-surface-800 hover:bg-surface-700 border border-zinc-700">-1s</button>
+                  <button type="button" data-nudge="start" data-delta="-0.1" class="py-1.5 text-xs font-mono rounded-md bg-surface-800 hover:bg-surface-700 border border-zinc-700">-0.1</button>
+                  <button type="button" data-nudge="start" data-delta="0.1" class="py-1.5 text-xs font-mono rounded-md bg-surface-800 hover:bg-surface-700 border border-zinc-700">+0.1</button>
+                  <button type="button" data-nudge="start" data-delta="1" class="py-1.5 text-xs font-mono rounded-md bg-surface-800 hover:bg-surface-700 border border-zinc-700">+1s</button>
+                </div>
+                <button id="btnJumpStart" type="button" class="w-full py-1.5 text-xs font-medium rounded-md bg-surface-800 hover:bg-surface-700 border border-zinc-700 text-zinc-300 transition">Başlangıca Git</button>
+              </div>
+
+              <!-- End Time -->
+              <div id="endTimeBox" class="bg-surface-850 border border-zinc-800 rounded-xl p-3 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <label for="edEnd" class="text-xs font-semibold text-zinc-200">Bitiş Zamanı</label>
+                  <button id="btnSetEndNow" type="button" class="text-[11px] font-medium text-emerald-400 hover:text-emerald-300">Şu Anı Al</button>
+                </div>
+                <input id="edEnd" type="text" value="00:45.00" class="w-full px-3 py-2 text-base font-mono font-semibold text-center rounded-lg bg-surface-950 border border-zinc-700 focus:outline-none focus:border-emerald-500" />
+                <div class="grid grid-cols-4 gap-1.5">
+                  <button type="button" data-nudge="end" data-delta="-1" class="py-1.5 text-xs font-mono rounded-md bg-surface-800 hover:bg-surface-700 border border-zinc-700">-1s</button>
+                  <button type="button" data-nudge="end" data-delta="-0.1" class="py-1.5 text-xs font-mono rounded-md bg-surface-800 hover:bg-surface-700 border border-zinc-700">-0.1</button>
+                  <button type="button" data-nudge="end" data-delta="0.1" class="py-1.5 text-xs font-mono rounded-md bg-surface-800 hover:bg-surface-700 border border-zinc-700">+0.1</button>
+                  <button type="button" data-nudge="end" data-delta="1" class="py-1.5 text-xs font-mono rounded-md bg-surface-800 hover:bg-surface-700 border border-zinc-700">+1s</button>
+                </div>
+                <button id="btnJumpEnd" type="button" class="w-full py-1.5 text-xs font-medium rounded-md bg-surface-800 hover:bg-surface-700 border border-zinc-700 text-zinc-300 transition">Bitişten 2sn Öncesine Git</button>
+              </div>
+            </div>
+
+            <!-- Duration Summary & Preview Button -->
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="text-zinc-400">
+                Segment süresi: <strong id="segDurationText" class="text-zinc-100 font-mono">45.00 sn</strong>
+              </span>
+              <button id="btnPreviewSkip" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 text-indigo-300 transition">
+                Atlamayı Önizle (Başlangıçtan 2sn Önce → Bitiş)
+              </button>
+            </div>
+
+            <!-- Mandatory Human Review Gate -->
+            <label class="flex items-start gap-3 p-3 rounded-xl bg-amber-500/5 border border-amber-500/25 cursor-pointer select-none hover:bg-amber-500/10 transition">
+              <input id="humanReviewCheck" type="checkbox" class="mt-0.5 w-4 h-4 accent-emerald-500 rounded shrink-0" />
+              <span class="text-xs text-zinc-200 leading-relaxed">
+                <strong class="text-amber-300">İnsan Kontrolü Onayı:</strong> Bu bölümün başlangıç ve bitiş noktalarını oynatıcıda gözümle doğruladım; kesim doğru ve SponsorBlock kurallarına uygun.
+              </span>
+            </label>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div class="flex items-center gap-2">
+                <button id="btnPrevEp" type="button" class="px-3 py-2 text-xs font-medium rounded-lg bg-surface-800 hover:bg-surface-700 border border-zinc-700 transition">← Önceki</button>
+                <button id="btnSkipEp" type="button" class="px-3 py-2 text-xs font-medium rounded-lg bg-surface-800 hover:bg-surface-700 border border-zinc-700 text-zinc-300 transition">Atla &amp; Sonraki</button>
+              </div>
+              <button id="btnSubmitSegment" type="button" disabled class="px-5 py-2.5 text-xs sm:text-sm font-semibold rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:bg-zinc-800 disabled:text-zinc-500 disabled:cursor-not-allowed text-white transition">
+                Onayla &amp; SponsorBlock’a Gönder
+              </button>
+            </div>
+            <p id="submitFeedback" class="hidden text-xs rounded-lg px-3 py-2 border"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Episode Queue Sidebar -->
+      <aside class="lg:col-span-4 bg-surface-900 border border-zinc-800 rounded-2xl overflow-hidden flex flex-col max-h-[680px]">
+        <div class="px-4 py-3 border-b border-zinc-800 space-y-2.5 shrink-0">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-semibold text-zinc-300 uppercase tracking-wider">Bölüm Kuyruğu</h2>
+            <span id="queueCounter" class="text-xs font-mono text-zinc-400">0 / 0</span>
+          </div>
+          <div class="w-full h-1.5 bg-surface-800 rounded-full overflow-hidden">
+            <div id="queueProgressBar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnExportJson" type="button" class="flex-1 px-2.5 py-1.5 text-[11px] font-medium rounded-lg bg-surface-800 hover:bg-surface-700 border border-zinc-700 text-zinc-300 transition">
+              JSON Dışa Aktar
+            </button>
+            <button id="btnClearQueue" type="button" class="px-2.5 py-1.5 text-[11px] font-medium rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/25 text-red-300 transition">
+              Temizle
+            </button>
+          </div>
+        </div>
+        <div id="queueList" class="flex-1 overflow-y-auto scrollbar-thin p-2 space-y-1.5">
+          <p class="text-xs text-zinc-500 text-center py-8">Kuyruk boş.</p>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- GitHub Pages & Local Guide Modal -->
+  <div id="guideModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-surface-900 border border-zinc-700 rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-semibold">GitHub Pages &amp; Chrome Kullanım Rehberi</h3>
+        <button id="btnCloseGuide" type="button" class="text-zinc-400 hover:text-zinc-100 px-2 py-1 text-sm">✕</button>
+      </div>
+      <div class="space-y-3 text-xs text-zinc-300 leading-relaxed">
+        <div class="p-3 rounded-xl bg-surface-850 border border-zinc-800 space-y-1.5">
+          <p class="font-semibold text-emerald-400">1. GitHub Pages’te Yayınlama (Telefondan da Açmak İçin)</p>
+          <ol class="list-decimal list-inside space-y-1 text-zinc-300">
+            <li>GitHub’da yeni bir repository (depo) oluştur.</li>
+            <li>Bu dosyayı <code class="text-zinc-100 bg-surface-950 px-1 rounded">index.html</code> adıyla depoya yükle.</li>
+            <li>Depoda <strong>Settings → Pages</strong> bölümüne gir.</li>
+            <li>Source olarak <strong>Deploy from a branch</strong>, branch olarak <strong>main / (root)</strong> seçip kaydet.</li>
+            <li>1–2 dakika içinde verilen <code class="text-zinc-100">https://kullaniciadin.github.io/depo-adi/</code> linkini telefondan açabilirsin.</li>
+          </ol>
+        </div>
+        <div class="p-3 rounded-xl bg-surface-850 border border-zinc-800 space-y-1.5">
+          <p class="font-semibold text-sky-400">2. Doğrudan Chrome’da (Yerel) Çalıştırma</p>
+          <p>Bu dosyayı bilgisayarına indirip çift tıklayarak Chrome’da açabilirsin. YouTube gömülü oynatıcısı bazen doğrudan <code class="text-zinc-100">file://</code> adreslerinde kısıtlanabilir; böyle bir durumda GitHub Pages linki üzerinden açmak en sorunsuz yöntemdir.</p>
+        </div>
+        <div class="p-3 rounded-xl bg-amber-500/5 border border-amber-500/25 text-amber-200/90">
+          <strong>Güvenlik Notu:</strong> Özel SponsorBlock <code class="text-amber-100">userID</code> değerini hiçbir zaman GitHub koduna yazma. Sadece sayfadaki kutuya yapıştır; yalnızca senin cihazının tarayıcısında saklanır.
+        </div>
+      </div>
+      <div class="flex justify-end">
+        <button id="btnCloseGuideBottom" type="button" class="px-4 py-2 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white">Tamam</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Clear Confirmation Modal -->
+  <div id="confirmClearModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-surface-900 border border-zinc-700 rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
+      <h3 class="text-base font-semibold">Kuyruğu Temizle</h3>
+      <p class="text-xs text-zinc-300 leading-relaxed">Tüm bölüm kuyruğunu ve bu oturumdaki durum bilgilerini silmek istediğine emin misin? (Kayıtlı <code class="text-zinc-100">userID</code> silinmez.)</p>
+      <div class="flex justify-end gap-2">
+        <button id="btnCancelClear" type="button" class="px-3 py-2 text-xs font-medium rounded-lg bg-surface-800 hover:bg-surface-700 border border-zinc-700">Vazgeç</button>
+        <button id="btnConfirmClear" type="button" class="px-4 py-2 text-xs font-semibold rounded-lg bg-red-600 hover:bg-red-500 text-white">Evet, Temizle</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEYS = {
+        userId: 'sb_tool_user_id_v1',
+        queue: 'sb_tool_queue_v1',
+        template: 'sb_tool_template_v1',
+        presets: 'sb_tool_presets_v1'
+      };
+
+      const DEFAULT_PRESETS = [
+        {
+          id: 'gonul-dagi',
+          name: 'Gönül Dağı',
+          category: 'intro',
+          actionType: 'skip',
+          start: 0,
+          end: 104
+        }
+      ];
+
+      const CATEGORY_META = {
+        sponsor: { label: 'Sponsor', color: '#00d400' },
+        intro: { label: 'İntro', color: '#00ffff' },
+        outro: { label: 'Çıkış', color: '#0202ed' },
+        interaction: { label: 'Etkileşim', color: '#cc00ff' },
+        selfpromo: { label: 'Kendi Tanıtımı', color: '#ffff00' },
+        preview: { label: 'Önizleme', color: '#008fd6' },
+        music_offtopic: { label: 'Müzik Dışı', color: '#ff9900' },
+        filler: { label: 'Dolgu', color: '#7300ff' }
+      };
+
+      const STATUS_META = {
+        pending: { label: 'Bekliyor', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
+        submitted: { label: 'Gönderildi', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
+        skipped: { label: 'Atlandı', cls: 'bg-zinc-700/40 text-zinc-300 border-zinc-600/40' },
+        error: { label: 'Hata', cls: 'bg-red-500/15 text-red-300 border-red-500/30' }
+      };
+
+      // State
+      let presets = [];
+      let activePresetId = '';
+      let queue = [];
+      let activeIndex = -1;
+      let ytPlayer = null;
+      let ytApiReady = false;
+      let ytPendingVideoId = null;
+      let timerHandle = null;
+      let previewStopHandle = null;
+
+      // DOM helpers
+      const $ = (id) => document.getElementById(id);
+
+      function safeGetStorage(key) {
+        try { return localStorage.getItem(key); } catch (e) { return null; }
+      }
+      function safeSetStorage(key, val) {
+        try { localStorage.setItem(key, val); } catch (e) { /* ignore */ }
+      }
+
+      function showToast(msg, type = 'info') {
+        const container = $('toastContainer');
+        const el = document.createElement('div');
+        const colors = {
+          success: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200',
+          error: 'bg-red-950/95 border-red-500/40 text-red-200',
+          warn: 'bg-amber-950/95 border-amber-500/40 text-amber-200',
+          info: 'bg-surface-850/95 border-zinc-600 text-zinc-200'
+        };
+        el.className = `toast-enter pointer-events-auto px-3.5 py-2.5 rounded-xl border text-xs leading-snug shadow-xl ${colors[type] || colors.info}`;
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => el.remove(), 260);
+        }, 3800);
+      }
+
+      function formatTime(sec) {
+        const s = Math.max(0, Number(sec) || 0);
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const rem = (s % 60).toFixed(2).padStart(5, '0');
+        if (h > 0) return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${rem}`;
+        return `${String(m).padStart(2, '0')}:${rem}`;
+      }
+
+      function parseTime(str) {
+        if (typeof str !== 'string') return NaN;
+        const clean = str.trim().replace(',', '.');
+        if (!clean) return NaN;
+        if (/^\d+(\.\d+)?$/.test(clean)) return parseFloat(clean);
+        const parts = clean.split(':').map(Number);
+        if (parts.some((n) => Number.isNaN(n) || n < 0)) return NaN;
+        if (parts.length === 2) return parts[0] * 60 + parts[1];
+        if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+        return NaN;
+      }
+
+      function extractVideoId(raw) {
+        const line = raw.trim();
+        if (!line) return null;
+        if (/^[a-zA-Z0-9_-]{11}$/.test(line)) return line;
+        try {
+          const url = new URL(line.startsWith('http') ? line : 'https://' + line);
+          if (url.hostname.includes('youtu.be')) {
+            const id = url.pathname.replace('/', '').split('/')[0];
+            return /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
+          }
+          const v = url.searchParams.get('v');
+          if (v && /^[a-zA-Z0-9_-]{11}$/.test(v)) return v;
+          const m = url.pathname.match(/\/(?:embed|shorts|live|v)\/([a-zA-Z0-9_-]{11})/);
+          if (m) return m[1];
+        } catch (e) {
+          const m = line.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([a-zA-Z0-9_-]{11})/);
+          if (m) return m[1];
+        }
+        return null;
+      }
+
+      function generateUserId() {
+        const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+        const arr = new Uint8Array(36);
+        if (window.crypto && window.crypto.getRandomValues) {
+          window.crypto.getRandomValues(arr);
+        } else {
+          for (let i = 0; i < arr.length; i++) arr[i] = Math.floor(Math.random() * 256);
+        }
+        return Array.from(arr, (b) => chars[b % chars.length]).join('');
+      }
+
+      async function sha256Hex(str) {
+        if (!window.crypto || !window.crypto.subtle) return null;
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+        return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+      }
+
+      function saveQueue() {
+        safeSetStorage(STORAGE_KEYS.queue, JSON.stringify(queue));
+      }
+
+      function saveTemplate() {
+        const tpl = {
+          category: $('tplCategory').value,
+          actionType: $('tplAction').value,
+          start: parseTime($('tplStart').value) || 0,
+          end: parseTime($('tplEnd').value) || 104
+        };
+        safeSetStorage(STORAGE_KEYS.template, JSON.stringify(tpl));
+      }
+
+      function savePresets() {
+        safeSetStorage(STORAGE_KEYS.presets, JSON.stringify(presets));
+      }
+
+      function renderPresets() {
+        const container = $('presetChips');
+        $('presetCountBadge').textContent = `${presets.length} şablon`;
+        if (presets.length === 0) {
+          container.innerHTML = '<span class="text-[11px] text-zinc-500">Henüz kayıtlı dizi şablonu yok.</span>';
+          return;
+        }
+        container.innerHTML = presets.map((p) => {
+          const isActive = p.id === activePresetId;
+          const rangeText = p.actionType === 'poi'
+            ? formatTime(p.start).slice(0, 5)
+            : `${formatTime(p.start).slice(0, 5)}-${formatTime(p.end).slice(0, 5)}`;
+          return `
+            <div class="inline-flex items-center rounded-lg border text-[11px] overflow-hidden transition ${
+              isActive
+                ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-200'
+                : 'bg-surface-850 border-zinc-700 text-zinc-200 hover:border-zinc-500'
+            }">
+              <button type="button" data-preset-apply="${p.id}" class="px-2.5 py-1 flex items-center gap-1.5 font-medium">
+                <span>${p.name}</span>
+                <span class="font-mono text-[10px] opacity-75">${rangeText}</span>
+              </button>
+              <button type="button" data-preset-del="${p.id}" title="Şablonu sil" class="px-1.5 py-1 text-zinc-400 hover:text-red-300 hover:bg-red-500/15 border-l border-zinc-700/60 transition">×</button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function applyPreset(presetId) {
+        const p = presets.find((item) => item.id === presetId);
+        if (!p) return;
+        activePresetId = p.id;
+        $('tplCategory').value = p.category;
+        $('tplAction').value = p.actionType;
+        $('tplStart').value = formatTime(p.start);
+        $('tplEnd').value = formatTime(p.end);
+        saveTemplate();
+        renderPresets();
+        showToast(`"${p.name}" şablonu seçildi (${formatTime(p.start)}–${formatTime(p.end)}).`, 'info');
+      }
+
+      function loadSavedState() {
+        const savedId = safeGetStorage(STORAGE_KEYS.userId);
+        if (savedId) $('userIdInput').value = savedId;
+
+        const savedPresets = safeGetStorage(STORAGE_KEYS.presets);
+        if (savedPresets) {
+          try {
+            const parsedP = JSON.parse(savedPresets);
+            if (Array.isArray(parsedP)) presets = parsedP;
+          } catch (e) { presets = [...DEFAULT_PRESETS]; }
+        } else {
+          presets = [...DEFAULT_PRESETS];
+          savePresets();
+        }
+        renderPresets();
+
+        const savedTpl = safeGetStorage(STORAGE_KEYS.template);
+        if (savedTpl) {
+          try {
+            const tpl = JSON.parse(savedTpl);
+            if (tpl.category) $('tplCategory').value = tpl.category;
+            if (tpl.actionType) $('tplAction').value = tpl.actionType;
+            if (typeof tpl.start === 'number') $('tplStart').value = formatTime(tpl.start);
+            if (typeof tpl.end === 'number') $('tplEnd').value = formatTime(tpl.end);
+          } catch (e) { /* ignore */ }
+        }
+
+        const savedQ = safeGetStorage(STORAGE_KEYS.queue);
+        if (savedQ) {
+          try {
+            const parsed = JSON.parse(savedQ);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              queue = parsed;
+              activeIndex = 0;
+              renderQueue();
+              selectEpisode(0);
+              return;
+            }
+          } catch (e) { /* ignore */ }
+        }
+        renderQueue();
+        updateEditorVisibility();
+      }
+
+      function updateEditorVisibility() {
+        const hasItems = queue.length > 0 && activeIndex >= 0 && activeIndex < queue.length;
+        $('emptyState').classList.toggle('hidden', hasItems);
+        $('activeEditor').classList.toggle('hidden', !hasItems);
+      }
+
+      function renderQueue() {
+        const list = $('queueList');
+        const doneCount = queue.filter((item) => item.status === 'submitted' || item.status === 'skipped').length;
+        $('queueCounter').textContent = `${doneCount} / ${queue.length}`;
+        const pct = queue.length > 0 ? Math.round((doneCount / queue.length) * 100) : 0;
+        $('queueProgressBar').style.width = `${pct}%`;
+
+        if (queue.length === 0) {
+          list.innerHTML = '<p class="text-xs text-zinc-500 text-center py-8">Kuyruk boş.</p>';
+          return;
+        }
+
+        list.innerHTML = queue.map((item, idx) => {
+          const isActive = idx === activeIndex;
+          const meta = STATUS_META[item.status] || STATUS_META.pending;
+          const cat = CATEGORY_META[item.category] || { label: item.category, color: '#888' };
+          const rangeText = item.actionType === 'poi'
+            ? formatTime(item.start)
+            : `${formatTime(item.start)} – ${formatTime(item.end)}`;
+          return `
+            <button type="button" data-queue-idx="${idx}" class="w-full text-left px-3 py-2.5 rounded-xl border transition flex items-center justify-between gap-2 ${
+              isActive
+                ? 'bg-emerald-500/10 border-emerald-500/40'
+                : 'bg-surface-850/70 hover:bg-surface-800 border-zinc-800'
+            }">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[11px] font-semibold text-zinc-400">#${idx + 1}</span>
+                  <span class="text-xs font-mono font-medium text-zinc-100 truncate">${item.videoID}</span>
+                </div>
+                <div class="flex items-center gap-1.5 mt-1 text-[11px] text-zinc-400">
+                  <span class="w-2 h-2 rounded-full shrink-0" style="background:${cat.color}"></span>
+                  <span>${cat.label}</span>
+                  <span>•</span>
+                  <span class="font-mono">${rangeText}</span>
+                </div>
+              </div>
+              <span class="px-2 py-0.5 text-[10px] font-medium rounded-full border shrink-0 ${meta.cls}">${meta.label}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      // YouTube IFrame API setup
+      function loadYouTubeAPI() {
+        if (document.getElementById('yt-iframe-api-script')) return;
+        const tag = document.createElement('script');
+        tag.id = 'yt-iframe-api-script';
+        tag.src = 'https://www.youtube.com/iframe_api';
+        document.head.appendChild(tag);
+      }
+
+      window.onYouTubeIframeAPIReady = function () {
+        ytApiReady = true;
+        if (ytPendingVideoId) {
+          mountOrLoadPlayer(ytPendingVideoId);
+          ytPendingVideoId = null;
+        }
+      };
+
+      function describeYtError(code) {
+        const c = Number(code);
+        if (c === 153) {
+          return {
+            title: 'YouTube Yapılandırma Hatası (153)',
+            reason: 'Bu uygulama içi önizleme veya yerel file:// adresi YouTube’un istediği site bilgisini (Referer) göndermiyor. Dosyayı GitHub Pages’e (https://...) yükleyip oradan açtığında oynatıcı normal çalışacaktır.'
+          };
+        }
+        if (c === 101 || c === 150) {
+          return {
+            title: 'Gömülü Oynatma Kapalı (' + c + ')',
+            reason: 'Video sahibi bu videonun başka sitelerde oynatılmasına izin vermiyor. Videoyu YouTube’da açıp süreyi kontrol edebilirsin.'
+          };
+        }
+        if (c === 100) {
+          return {
+            title: 'Video Bulunamadı (100)',
+            reason: 'Video silinmiş, gizli veya ID hatalı olabilir.'
+          };
+        }
+        if (c === 2) {
+          return {
+            title: 'Geçersiz Video ID (2)',
+            reason: 'Lütfen 11 karakterlik geçerli bir YouTube video ID’si kullandığından emin ol.'
+          };
+        }
+        return {
+          title: 'Oynatıcı yüklenemedi' + (Number.isFinite(c) ? ` (Hata ${c})` : ''),
+          reason: 'Videoyu YouTube’da açıp tam süreleri kontrol edebilir, ardından aşağıdaki alanlara girip gönderebilirsin.'
+        };
+      }
+
+      function applyIframeAttributes() {
+        const iframe = ytPlayer && typeof ytPlayer.getIframe === 'function'
+          ? ytPlayer.getIframe()
+          : document.querySelector('#ytPlayerMount iframe');
+        if (iframe) {
+          iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+          iframe.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
+          iframe.setAttribute('allowfullscreen', 'true');
+        }
+      }
+
+      function mountOrLoadPlayer(videoID) {
+        $('ytFallbackOverlay').classList.add('hidden');
+        $('ytFallbackLink').href = `https://www.youtube.com/watch?v=${videoID}`;
+
+        if (!ytApiReady || !window.YT || !window.YT.Player) {
+          ytPendingVideoId = videoID;
+          loadYouTubeAPI();
+          return;
+        }
+
+        if (ytPlayer && typeof ytPlayer.loadVideoById === 'function') {
+          ytPlayer.loadVideoById(videoID);
+          applyIframeAttributes();
+          return;
+        }
+
+        const playerVars = {
+          playsinline: 1,
+          rel: 0,
+          modestbranding: 1,
+          enablejsapi: 1
+        };
+        if (window.location && (window.location.protocol === 'https:' || window.location.protocol === 'http:')) {
+          if (window.location.origin && window.location.origin !== 'null') {
+            playerVars.origin = window.location.origin;
+          }
+        }
+
+        ytPlayer = new window.YT.Player('ytPlayerMount', {
+          videoId: videoID,
+          width: '100%',
+          height: '100%',
+          host: 'https://www.youtube-nocookie.com',
+          playerVars,
+          events: {
+            onReady: () => {
+              applyIframeAttributes();
+              startTimePolling();
+            },
+            onError: (evt) => {
+              const info = describeYtError(evt && evt.data);
+              $('ytFallbackTitle').textContent = info.title;
+              $('ytFallbackReason').textContent = info.reason;
+              $('ytFallbackOverlay').classList.remove('hidden');
+            }
+          }
+        });
+        applyIframeAttributes();
+      }
+
+      function startTimePolling() {
+        if (timerHandle) clearInterval(timerHandle);
+        timerHandle = setInterval(() => {
+          if (ytPlayer && typeof ytPlayer.getCurrentTime === 'function') {
+            const cur = ytPlayer.getCurrentTime() || 0;
+            const dur = (typeof ytPlayer.getDuration === 'function' ? ytPlayer.getDuration() : 0) || 0;
+            $('currentTimeDisplay').textContent = formatTime(cur);
+            $('durationDisplay').textContent = formatTime(dur);
+            if (activeIndex >= 0 && queue[activeIndex] && dur > 0) {
+              queue[activeIndex].duration = dur;
+            }
+          }
+        }, 120);
+      }
+
+      function updateDurationSummary() {
+        const action = $('edAction').value;
+        $('endTimeBox').classList.toggle('opacity-40', action === 'poi');
+        $('endTimeBox').classList.toggle('pointer-events-none', action === 'poi');
+        if (action === 'poi') {
+          $('segDurationText').textContent = 'Tek nokta (poi)';
+          return;
+        }
+        const s = parseTime($('edStart').value);
+        const e = parseTime($('edEnd').value);
+        if (Number.isNaN(s) || Number.isNaN(e) || e <= s) {
+          $('segDurationText').textContent = 'Geçersiz aralık';
+        } else {
+          $('segDurationText').textContent = `${(e - s).toFixed(2)} sn`;
+        }
+      }
+
+      function resetReviewGate() {
+        $('humanReviewCheck').checked = false;
+        $('btnSubmitSegment').disabled = true;
+      }
+
+      function syncEditorToItem() {
+        if (activeIndex < 0 || !queue[activeIndex]) return;
+        const item = queue[activeIndex];
+        item.category = $('edCategory').value;
+        item.actionType = $('edAction').value;
+        const s = parseTime($('edStart').value);
+        const e = parseTime($('edEnd').value);
+        if (!Number.isNaN(s)) item.start = Number(s.toFixed(3));
+        if (!Number.isNaN(e)) item.end = Number(e.toFixed(3));
+        saveQueue();
+        updateDurationSummary();
+        renderQueue();
+      }
+
+      function selectEpisode(idx) {
+        if (idx < 0 || idx >= queue.length) return;
+        activeIndex = idx;
+        const item = queue[idx];
+        updateEditorVisibility();
+
+        $('epIndexBadge').textContent = `#${idx + 1}`;
+        $('epVideoIdText').textContent = item.videoID;
+        $('epOpenYtLink').href = `https://www.youtube.com/watch?v=${item.videoID}`;
+        const st = STATUS_META[item.status] || STATUS_META.pending;
+        $('epStatusBadge').textContent = st.label;
+        $('epStatusBadge').className = `px-2 py-0.5 text-[11px] font-medium rounded-full border shrink-0 ${st.cls}`;
+
+        $('edCategory').value = item.category || 'intro';
+        $('edAction').value = item.actionType || 'skip';
+        $('edStart').value = formatTime(item.start || 0);
+        $('edEnd').value = formatTime(item.end || 45);
+        updateDurationSummary();
+
+        // Always reset human verification when switching episodes
+        resetReviewGate();
+
+        // Reset feedback & existing segments UI
+        $('submitFeedback').classList.add('hidden');
+        $('existingStatusText').textContent = 'Henüz kontrol edilmedi';
+        $('existingSegmentsList').innerHTML = '';
+
+        renderQueue();
+        mountOrLoadPlayer(item.videoID);
+      }
+
+      function showSubmitFeedback(msg, isOk) {
+        const el = $('submitFeedback');
+        el.classList.remove('hidden', 'bg-emerald-500/10', 'border-emerald-500/30', 'text-emerald-300', 'bg-red-500/10', 'border-red-500/30', 'text-red-300');
+        if (isOk) {
+          el.classList.add('bg-emerald-500/10', 'border-emerald-500/30', 'text-emerald-300');
+        } else {
+          el.classList.add('bg-red-500/10', 'border-red-500/30', 'text-red-300');
+        }
+        el.textContent = msg;
+      }
+
+      async function checkExistingSegments() {
+        if (activeIndex < 0 || !queue[activeIndex]) return;
+        const videoID = queue[activeIndex].videoID;
+        $('existingStatusText').textContent = 'Kontrol ediliyor...';
+        $('existingSegmentsList').innerHTML = '';
+
+        try {
+          const cats = encodeURIComponent(JSON.stringify(Object.keys(CATEGORY_META)));
+          const hash = await sha256Hex(videoID);
+          let url = '';
+          if (hash) {
+            url = `https://sponsor.ajay.app/api/skipSegments/${hash.slice(0, 4)}?categories=${cats}`;
+          } else {
+            url = `https://sponsor.ajay.app/api/skipSegments?videoID=${encodeURIComponent(videoID)}&categories=${cats}`;
+          }
+
+          const res = await fetch(url);
+          if (res.status === 404) {
+            $('existingStatusText').textContent = 'Henüz segment yok';
+            showToast('Bu videoda kayıtlı SponsorBlock segmenti bulunamadı.', 'info');
+            return;
+          }
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+          const data = await res.json();
+          let segments = [];
+          if (hash && Array.isArray(data)) {
+            const match = data.find((entry) => entry.videoID === videoID);
+            if (match && Array.isArray(match.segments)) segments = match.segments;
+          } else if (Array.isArray(data)) {
+            segments = data;
+          }
+
+          if (segments.length === 0) {
+            $('existingStatusText').textContent = 'Henüz segment yok';
+            return;
+          }
+
+          $('existingStatusText').textContent = `${segments.length} segment bulundu`;
+          $('existingSegmentsList').innerHTML = segments.map((seg) => {
+            const meta = CATEGORY_META[seg.category] || { label: seg.category, color: '#999' };
+            const [s, e] = seg.segment || [0, 0];
+            return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-850 border border-zinc-700 text-[11px] font-mono text-zinc-200">
+              <span class="w-2 h-2 rounded-full" style="background:${meta.color}"></span>
+              ${meta.label}: ${formatTime(s)}–${formatTime(e)}
+            </span>`;
+          }).join('');
+        } catch (err) {
+          $('existingStatusText').textContent = 'Kontrol edilemedi';
+          showToast('SponsorBlock API’sine ulaşılamadı: ' + err.message, 'error');
+        }
+      }
+
+      async function submitCurrentSegment() {
+        if (activeIndex < 0 || !queue[activeIndex]) return;
+        const item = queue[activeIndex];
+        const userID = $('userIdInput').value.trim();
+
+        if (userID.length < 30) {
+          showSubmitFeedback('SponsorBlock özel User ID en az 30 karakter olmalı. Yukarıdaki "Rastgele Oluştur" butonunu kullanabilir veya eklentindeki ID’yi yapıştırabilirsin.', false);
+          showToast('Geçerli bir User ID girmen gerekiyor.', 'warn');
+          return;
+        }
+        if (!$('humanReviewCheck').checked) {
+          showSubmitFeedback('Göndermeden önce insan kontrolü onay kutusunu işaretlemelisin.', false);
+          return;
+        }
+
+        const start = parseTime($('edStart').value);
+        const end = item.actionType === 'poi' ? start : parseTime($('edEnd').value);
+
+        if (Number.isNaN(start) || start < 0) {
+          showSubmitFeedback('Başlangıç zamanı geçersiz.', false);
+          return;
+        }
+        if (item.actionType !== 'poi' && (Number.isNaN(end) || end <= start)) {
+          showSubmitFeedback('Bitiş zamanı başlangıçtan büyük olmalı.', false);
+          return;
+        }
+
+        const payload = {
+          videoID: item.videoID,
+          userID: userID,
+          userAgent: 'SponsorBlockSeriesReview/1.0',
+          service: 'YouTube',
+          segments: [
+            {
+              segment: item.actionType === 'poi' ? [start, start] : [start, end],
+              category: item.category,
+              actionType: item.actionType,
+              description: ''
+            }
+          ]
+        };
+
+        if (item.duration && item.duration > 0) {
+          payload.videoDuration = Number(item.duration.toFixed(2));
+        }
+
+        $('btnSubmitSegment').disabled = true;
+        $('btnSubmitSegment').textContent = 'Gönderiliyor...';
+
+        try {
+          const res = await fetch('https://sponsor.ajay.app/api/skipSegments', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (res.ok) {
+            item.status = 'submitted';
+            item.lastError = '';
+            saveQueue();
+            showSubmitFeedback(`Başarılı! ${item.videoID} için ${formatTime(start)}–${formatTime(end)} segmenti SponsorBlock’a gönderildi.`, true);
+            showToast(`#${activeIndex + 1} başarıyla gönderildi!`, 'success');
+            renderQueue();
+            const st = STATUS_META.submitted;
+            $('epStatusBadge').textContent = st.label;
+            $('epStatusBadge').className = `px-2 py-0.5 text-[11px] font-medium rounded-full border shrink-0 ${st.cls}`;
+
+            // Move to next pending episode automatically after a short moment
+            if (activeIndex < queue.length - 1) {
+              setTimeout(() => {
+                if (queue[activeIndex] && queue[activeIndex].status === 'submitted') {
+                  selectEpisode(activeIndex + 1);
+                }
+              }, 900);
+            }
+          } else {
+            const errText = await res.text().catch(() => '');
+            let msg = `Gönderim reddedildi (HTTP ${res.status})`;
+            if (res.status === 409) msg = 'Bu bölümde aynı zaman aralığında zaten bir segment var (409).';
+            else if (res.status === 429) msg = 'Çok hızlı gönderim yapıldı, biraz bekleyip tekrar dene (429).';
+            else if (res.status === 403) msg = 'Yetki reddedildi (403). User ID veya hesap durumu kontrol edilmeli.';
+            else if (errText) msg += `: ${errText.slice(0, 120)}`;
+            item.status = 'error';
+            item.lastError = msg;
+            saveQueue();
+            renderQueue();
+            showSubmitFeedback(msg, false);
+            showToast(msg, 'error');
+          }
+        } catch (err) {
+          const msg = `Bağlantı hatası: ${err.message}`;
+          item.status = 'error';
+          item.lastError = msg;
+          saveQueue();
+          renderQueue();
+          showSubmitFeedback(msg, false);
+          showToast(msg, 'error');
+        } finally {
+          $('btnSubmitSegment').textContent = 'Onayla & SponsorBlock’a Gönder';
+          $('btnSubmitSegment').disabled = !$('humanReviewCheck').checked;
+        }
+      }
+
+      // Wire events
+      $('btnToggleSetup').addEventListener('click', () => {
+        $('setupPanel').classList.toggle('hidden');
+      });
+
+      $('btnOpenGuide').addEventListener('click', () => $('guideModal').classList.remove('hidden'));
+      $('btnCloseGuide').addEventListener('click', () => $('guideModal').classList.add('hidden'));
+      $('btnCloseGuideBottom').addEventListener('click', () => $('guideModal').classList.add('hidden'));
+
+      $('userIdInput').addEventListener('input', () => {
+        safeSetStorage(STORAGE_KEYS.userId, $('userIdInput').value.trim());
+      });
+
+      $('btnToggleUserIdVis').addEventListener('click', () => {
+        const inp = $('userIdInput');
+        const isPwd = inp.type === 'password';
+        inp.type = isPwd ? 'text' : 'password';
+        $('btnToggleUserIdVis').textContent = isPwd ? 'Gizle' : 'Göster';
+      });
+
+      $('btnGenUserId').addEventListener('click', () => {
+        const newId = generateUserId();
+        $('userIdInput').value = newId;
+        $('userIdInput').type = 'text';
+        $('btnToggleUserIdVis').textContent = 'Gizle';
+        safeSetStorage(STORAGE_KEYS.userId, newId);
+        showToast('36 karakterlik yeni User ID oluşturuldu ve tarayıcıya kaydedildi.', 'success');
+      });
+
+      ['tplCategory', 'tplAction', 'tplStart', 'tplEnd'].forEach((id) => {
+        $(id).addEventListener('change', () => {
+          activePresetId = '';
+          renderPresets();
+          saveTemplate();
+        });
+      });
+
+      $('btnSavePreset').addEventListener('click', () => {
+        const name = $('presetNameInput').value.trim();
+        if (!name) {
+          showToast('Kaydetmek için bir dizi adı yaz.', 'warn');
+          $('presetNameInput').focus();
+          return;
+        }
+        const sVal = parseTime($('tplStart').value);
+        const eVal = parseTime($('tplEnd').value);
+        const act = $('tplAction').value;
+        if (Number.isNaN(sVal) || sVal < 0) {
+          showToast('Geçerli bir başlangıç zamanı gir.', 'warn');
+          return;
+        }
+        if (act !== 'poi' && (Number.isNaN(eVal) || eVal <= sVal)) {
+          showToast('Bitiş zamanı başlangıçtan büyük olmalı.', 'warn');
+          return;
+        }
+        const existingIdx = presets.findIndex((p) => p.name.toLowerCase() === name.toLowerCase());
+        const presetObj = {
+          id: existingIdx >= 0 ? presets[existingIdx].id : `p-${Date.now()}`,
+          name,
+          category: $('tplCategory').value,
+          actionType: act,
+          start: Number(sVal.toFixed(2)),
+          end: act === 'poi' ? Number(sVal.toFixed(2)) : Number(eVal.toFixed(2))
+        };
+        if (existingIdx >= 0) {
+          presets[existingIdx] = presetObj;
+        } else {
+          presets.push(presetObj);
+        }
+        activePresetId = presetObj.id;
+        savePresets();
+        saveTemplate();
+        $('presetNameInput').value = '';
+        renderPresets();
+        showToast(`"${name}" dizi şablonu kaydedildi.`, 'success');
+      });
+
+      $('presetChips').addEventListener('click', (e) => {
+        const delBtn = e.target.closest('[data-preset-del]');
+        if (delBtn) {
+          const id = delBtn.getAttribute('data-preset-del');
+          presets = presets.filter((p) => p.id !== id);
+          if (activePresetId === id) activePresetId = '';
+          savePresets();
+          renderPresets();
+          showToast('Şablon silindi.', 'info');
+          return;
+        }
+        const applyBtn = e.target.closest('[data-preset-apply]');
+        if (applyBtn) {
+          applyPreset(applyBtn.getAttribute('data-preset-apply'));
+        }
+      });
+
+      $('btnLoadDemo').addEventListener('click', () => {
+        $('urlListInput').value = [
+          'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+          'https://www.youtube.com/watch?v=YE7VzlLtp-4'
+        ].join('\n');
+        showToast('Örnek 2 video linki eklendi.', 'info');
+      });
+
+      $('btnLoadQueue').addEventListener('click', () => {
+        const rawLines = $('urlListInput').value.split(/\r?\n/);
+        const ids = [];
+        const seen = new Set(queue.map((q) => q.videoID));
+        let invalidCount = 0;
+
+        rawLines.forEach((line) => {
+          if (!line.trim()) return;
+          const id = extractVideoId(line);
+          if (!id) { invalidCount++; return; }
+          if (!seen.has(id)) {
+            seen.add(id);
+            ids.push(id);
+          }
+        });
+
+        if (ids.length === 0) {
+          showToast(invalidCount > 0 ? 'Geçerli YouTube linki veya ID bulunamadı.' : 'Eklenecek yeni video bulunamadı.', 'warn');
+          return;
+        }
+
+        const cat = $('tplCategory').value;
+        const act = $('tplAction').value;
+        const start = parseTime($('tplStart').value);
+        const end = parseTime($('tplEnd').value);
+        const sVal = Number.isNaN(start) ? 0 : start;
+        const eVal = Number.isNaN(end) ? 45 : end;
+
+        saveTemplate();
+        const firstNewIdx = queue.length;
+        ids.forEach((videoID) => {
+          queue.push({
+            videoID,
+            category: cat,
+            actionType: act,
+            start: sVal,
+            end: eVal,
+            duration: 0,
+            status: 'pending',
+            lastError: ''
+          });
+        });
+
+        saveQueue();
+        $('urlListInput').value = '';
+        renderQueue();
+        selectEpisode(activeIndex >= 0 ? activeIndex : firstNewIdx);
+        showToast(`${ids.length} bölüm kuyruğa eklendi.` + (invalidCount > 0 ? ` (${invalidCount} geçersiz satır atlandı)` : ''), 'success');
+      });
+
+      $('btnApplyTemplateAll').addEventListener('click', () => {
+        if (queue.length === 0) {
+          showToast('Kuyrukta henüz bölüm yok.', 'warn');
+          return;
+        }
+        const cat = $('tplCategory').value;
+        const act = $('tplAction').value;
+        const sVal = parseTime($('tplStart').value) || 0;
+        const eVal = parseTime($('tplEnd').value) || 45;
+        let updated = 0;
+
+        queue.forEach((item) => {
+          if (item.status === 'pending' || item.status === 'error') {
+            item.category = cat;
+            item.actionType = act;
+            item.start = sVal;
+            item.end = eVal;
+            updated++;
+          }
+        });
+        saveQueue();
+        if (activeIndex >= 0) selectEpisode(activeIndex);
+        renderQueue();
+        showToast(`${updated} bekleyen bölüme şablon uygulandı. Onaylar sıfırlandı.`, 'info');
+      });
+
+      $('queueList').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-queue-idx]');
+        if (!btn) return;
+        const idx = Number(btn.getAttribute('data-queue-idx'));
+        selectEpisode(idx);
+      });
+
+      // Editor inputs reset human check on any modification
+      ['edCategory', 'edAction', 'edStart', 'edEnd'].forEach((id) => {
+        $(id).addEventListener('change', () => {
+          resetReviewGate();
+          syncEditorToItem();
+        });
+        $(id).addEventListener('input', () => {
+          resetReviewGate();
+          updateDurationSummary();
+        });
+      });
+
+      document.querySelectorAll('[data-nudge]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-nudge');
+          const delta = parseFloat(btn.getAttribute('data-delta'));
+          const inp = target === 'start' ? $('edStart') : $('edEnd');
+          const cur = parseTime(inp.value);
+          const next = Math.max(0, (Number.isNaN(cur) ? 0 : cur) + delta);
+          inp.value = formatTime(next);
+          resetReviewGate();
+          syncEditorToItem();
+          if (ytPlayer && typeof ytPlayer.seekTo === 'function') {
+            ytPlayer.seekTo(next, true);
+          }
+        });
+      });
+
+      $('btnSetStartNow').addEventListener('click', () => {
+        if (!ytPlayer || typeof ytPlayer.getCurrentTime !== 'function') {
+          showToast('Oynatıcı henüz hazır değil.', 'warn');
+          return;
+        }
+        $('edStart').value = formatTime(ytPlayer.getCurrentTime());
+        resetReviewGate();
+        syncEditorToItem();
+      });
+
+      $('btnSetEndNow').addEventListener('click', () => {
+        if (!ytPlayer || typeof ytPlayer.getCurrentTime !== 'function') {
+          showToast('Oynatıcı henüz hazır değil.', 'warn');
+          return;
+        }
+        $('edEnd').value = formatTime(ytPlayer.getCurrentTime());
+        resetReviewGate();
+        syncEditorToItem();
+      });
+
+      $('btnJumpStart').addEventListener('click', () => {
+        const s = parseTime($('edStart').value);
+        if (!Number.isNaN(s) && ytPlayer && typeof ytPlayer.seekTo === 'function') {
+          ytPlayer.seekTo(s, true);
+        }
+      });
+
+      $('btnJumpEnd').addEventListener('click', () => {
+        const e = parseTime($('edEnd').value);
+        if (!Number.isNaN(e) && ytPlayer && typeof ytPlayer.seekTo === 'function') {
+          ytPlayer.seekTo(Math.max(0, e - 2), true);
+          ytPlayer.playVideo();
+        }
+      });
+
+      $('btnPreviewSkip').addEventListener('click', () => {
+        const s = parseTime($('edStart').value);
+        const e = parseTime($('edEnd').value);
+        if (Number.isNaN(s) || Number.isNaN(e) || e <= s) {
+          showToast('Önizleme için geçerli bir başlangıç ve bitiş aralığı gir.', 'warn');
+          return;
+        }
+        if (!ytPlayer || typeof ytPlayer.seekTo !== 'function') {
+          showToast('Oynatıcı henüz hazır değil.', 'warn');
+          return;
+        }
+        if (previewStopHandle) clearInterval(previewStopHandle);
+        ytPlayer.seekTo(Math.max(0, s - 2), true);
+        ytPlayer.playVideo();
+        showToast('Önizleme başladı: başlangıca ulaşınca bitişe atlanacak.', 'info');
+        previewStopHandle = setInterval(() => {
+          const t = ytPlayer.getCurrentTime();
+          if (t >= s && t < e - 0.5) {
+            ytPlayer.seekTo(e, true);
+            clearInterval(previewStopHandle);
+            previewStopHandle = null;
+          }
+        }, 120);
+      });
+
+      // Player bar controls
+      $('btnPlayPause').addEventListener('click', () => {
+        if (!ytPlayer || typeof ytPlayer.getPlayerState !== 'function') return;
+        const st = ytPlayer.getPlayerState();
+        if (st === 1) ytPlayer.pauseVideo();
+        else ytPlayer.playVideo();
+      });
+      $('btnSeekBack1').addEventListener('click', () => {
+        if (ytPlayer && typeof ytPlayer.getCurrentTime === 'function') {
+          ytPlayer.seekTo(Math.max(0, ytPlayer.getCurrentTime() - 1), true);
+        }
+      });
+      $('btnSeekFwd1').addEventListener('click', () => {
+        if (ytPlayer && typeof ytPlayer.getCurrentTime === 'function') {
+          ytPlayer.seekTo(ytPlayer.getCurrentTime() + 1, true);
+        }
+      });
+      $('btnSeekFwd5').addEventListener('click', () => {
+        if (ytPlayer && typeof ytPlayer.getCurrentTime === 'function') {
+          ytPlayer.seekTo(ytPlayer.getCurrentTime() + 5, true);
+        }
+      });
+
+      $('btnCheckExisting').addEventListener('click', checkExistingSegments);
+
+      $('humanReviewCheck').addEventListener('change', () => {
+        $('btnSubmitSegment').disabled = !$('humanReviewCheck').checked;
+      });
+
+      $('btnSubmitSegment').addEventListener('click', submitCurrentSegment);
+
+      $('btnPrevEp').addEventListener('click', () => {
+        if (activeIndex > 0) selectEpisode(activeIndex - 1);
+      });
+
+      $('btnSkipEp').addEventListener('click', () => {
+        if (activeIndex < 0 || !queue[activeIndex]) return;
+        if (queue[activeIndex].status === 'pending') {
+          queue[activeIndex].status = 'skipped';
+          saveQueue();
+        }
+        renderQueue();
+        if (activeIndex < queue.length - 1) selectEpisode(activeIndex + 1);
+      });
+
+      $('btnExportJson').addEventListener('click', () => {
+        if (queue.length === 0) {
+          showToast('Dışa aktarılacak veri yok.', 'warn');
+          return;
+        }
+        const blob = new Blob([JSON.stringify(queue, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'sponsorblock-kuyruk.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Kuyruk JSON olarak indirildi.', 'success');
+      });
+
+      $('btnClearQueue').addEventListener('click', () => {
+        if (queue.length === 0) return;
+        $('confirmClearModal').classList.remove('hidden');
+      });
+      $('btnCancelClear').addEventListener('click', () => $('confirmClearModal').classList.add('hidden'));
+      $('btnConfirmClear').addEventListener('click', () => {
+        queue = [];
+        activeIndex = -1;
+        saveQueue();
+        $('confirmClearModal').classList.add('hidden');
+        renderQueue();
+        updateEditorVisibility();
+        showToast('Kuyruk temizlendi.', 'info');
+      });
+
+      $('btnDismissFallback').addEventListener('click', () => {
+        $('ytFallbackOverlay').classList.add('hidden');
+      });
+
+      $('btnTryNocookie').addEventListener('click', () => {
+        if (activeIndex < 0 || !queue[activeIndex]) return;
+        const vid = queue[activeIndex].videoID;
+        if (timerHandle) {
+          clearInterval(timerHandle);
+          timerHandle = null;
+        }
+        ytPlayer = null;
+        const mount = $('ytPlayerMount');
+        mount.innerHTML = '';
+        const iframe = document.createElement('iframe');
+        iframe.className = 'w-full h-full border-0';
+        iframe.src = `https://www.youtube.com/embed/${encodeURIComponent(vid)}?rel=0&playsinline=1&modestbranding=1`;
+        iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+        iframe.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
+        iframe.setAttribute('allowfullscreen', 'true');
+        mount.appendChild(iframe);
+        $('ytFallbackOverlay').classList.add('hidden');
+        showToast('Alternatif gömülü oynatıcı yüklendi.', 'info');
+      });
+
+      // Init
+      loadYouTubeAPI();
+      loadSavedState();
+    })();
+  </script>
+</body>
+</html>
